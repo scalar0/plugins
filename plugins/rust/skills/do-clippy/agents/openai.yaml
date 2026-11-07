@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Do Clippy'
+    short_description: 'Deterministic Clippy scans and patch reports'
+    default_prompt: 'Use $do-clippy to run a deterministic workspace Clippy scan, review safe fixes, and report residual diagnostics.'

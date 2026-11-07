@@ -10,7 +10,7 @@ For workspace reviews, establish the included products, crates, tooling, and gen
 
 ## Ownership and scope
 
-For scope reviews or content relocation, first read [doc-scope](../doc-scope/SKILL.md).
+For scope reviews or content relocation, first read [doc-scope](../../../dev/skills/doc-scope/SKILL.md).
 Use its process for authority, exhaustive coverage, relocation, navigation, and reporting.
 Apply the Rust-specific placement and validation rules below.
 
@@ -56,7 +56,7 @@ Preserve existing crate documentation, inner attributes, lint settings, and docu
 Add README inclusion when the request or repository convention requires it.
 Keep README content useful both in the repository and in rustdoc when it serves both readers.
 
-For code views, also read [diagram scope](../doc-scope/references/diagrams.md).
+For code views, also read [diagram scope](../../../dev/skills/doc-scope/references/diagrams.md).
 Show real structs, enums, traits, functions, and relevant relationships.
 Distinguish owned values, borrowed references, shared handles, trait implementation, and supertrait requirements.
 An `Arc<T>` handle does not imply exclusive ownership of `T`.

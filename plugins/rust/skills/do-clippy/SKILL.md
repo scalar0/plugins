@@ -1,9 +1,9 @@
 ---
-name: cargo-clippy-index
+name: do-clippy
 description: Create reproducible workspace Clippy inventories and review or apply their fixes.
 ---
 
-# Cargo Clippy Index
+# Do Clippy
 
 Use [workflow.md](references/workflow.md) for scan configuration, run artifacts, failure handling, and patch safety.
 Read the sections needed for the requested phase.

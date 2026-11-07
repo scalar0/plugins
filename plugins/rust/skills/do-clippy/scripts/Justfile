@@ -3,7 +3,7 @@ set no-cd
 
 script := justfile_directory() / "clippy-index.sh"
 
-# List the public Cargo Clippy Index workflows.
+# List the public Do Clippy workflows.
 default:
     @just -f "{{ justfile() }}" --list
 

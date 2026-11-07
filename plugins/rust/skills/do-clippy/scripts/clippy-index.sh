@@ -7,7 +7,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 index_name=.codex-clippy-index
 canonical_files=(plan.json status.json index.json todo.tsv patch.json machine-applicable.patch)
 
-die() { printf 'cargo-clippy-index: %s\n' "$*" >&2; exit 1; }
+die() { printf 'do-clippy: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "required tool not found: $1"; }
 sha_file() { sha256sum "$1" | cut -d' ' -f1; }
 sha_text() { sha256sum | cut -d' ' -f1; }

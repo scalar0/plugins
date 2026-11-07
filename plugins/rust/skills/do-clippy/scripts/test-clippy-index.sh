@@ -153,4 +153,4 @@ run_integration_tests() {
 
 run_golden_tests
 run_integration_tests
-printf 'cargo-clippy-index tests passed\n'
+printf 'do-clippy tests passed\n'

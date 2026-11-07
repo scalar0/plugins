@@ -1,4 +1,4 @@
-# Cargo Clippy Index Workflow
+# Do Clippy Workflow
 
 ## Command API
 
