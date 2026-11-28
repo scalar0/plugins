@@ -67,6 +67,7 @@ def catalog(work, out, options):
 
 
 def verified_options(args, workspaces, peers, targets):
+    expected_baseline = peers if args.baseline_skills_dir else peers - targets
     disabled = set()
     while True:
         options = cli_options(args, disabled)
@@ -103,7 +104,7 @@ def verified_options(args, workspaces, peers, targets):
         enabled, new_visible = normalized["enabled"]
         if (
             baseline != enabled
-            or base_visible != peers - targets
+            or base_visible != expected_baseline
             or new_visible != peers
         ):
             raise ValueError("Catalog mismatch. Inspect each side's catalog.tsv")
@@ -167,6 +168,14 @@ def run_pair(args):
         raise ValueError(
             "Supply a case with prompt.txt and input/, and known Rust skill names"
         )
+    if args.baseline_skills_dir:
+        missing = sorted(
+            name
+            for name in targets
+            if not (args.baseline_skills_dir / name / "SKILL.md").is_file()
+        )
+        if missing:
+            raise ValueError(f"Missing baseline skill files for {', '.join(missing)}")
     if (
         (source / ".agents").exists()
         or source.is_relative_to(args.results)
@@ -182,6 +191,7 @@ def run_pair(args):
         (args.results / "prompt.txt").write_bytes(task)
         (args.results / "settings.txt").write_text(
             f"Model {args.model}\nReasoning {args.effort}\nCandidates {' '.join(sorted(targets))}\n"
+            f"Baseline candidates {args.baseline_skills_dir or 'omitted'}\n"
         )
         for side in SIDES:
             out = args.results / side
@@ -198,6 +208,8 @@ def run_pair(args):
             shutil.copytree(args.skills_dir / name, peer_dir / name)
         shutil.copytree(baseline, enabled, dirs_exist_ok=True)
         for name in sorted(targets):
+            if args.baseline_skills_dir:
+                shutil.copytree(args.baseline_skills_dir / name, peer_dir / name)
             shutil.copytree(
                 args.skills_dir / name, enabled / ".agents" / "skills" / name
             )
@@ -229,11 +241,18 @@ def main():
     parser.add_argument(
         "--skills-dir", type=Path, default=SKILLS, help="Rust skill source or snapshot"
     )
+    parser.add_argument(
+        "--baseline-skills-dir",
+        type=Path,
+        help="Directory with the previous version of every candidate for an edit",
+    )
     parser.add_argument("--model", default="gpt-6.2-sol")
     parser.add_argument("--effort", default="max")
     args = parser.parse_args()
     args.case = args.case.resolve()
     args.results = args.results.resolve()
+    if args.baseline_skills_dir:
+        args.baseline_skills_dir = args.baseline_skills_dir.resolve()
     try:
         run_pair(args)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

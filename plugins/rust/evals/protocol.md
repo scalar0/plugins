@@ -16,11 +16,22 @@ uv run --no-project run-pair.py cases/ownership/library-helper /tmp/ownership-pa
 
 Pass multiple skill names to compare a whole group.
 Use `--skills-dir` to select a frozen copy of the Rust skills.
+For an edit, pass `--baseline-skills-dir` with the current version of each named candidate.
+Supply the full skill folder, including its resources.
+For example, put the current ownership skill at `/tmp/current-skills/ownership/SKILL.md`.
+
+```sh
+uv run --no-project run-pair.py cases/ownership/library-helper /tmp/ownership-edit ownership \
+    --baseline-skills-dir /tmp/current-skills
+```
+
 The defaults are `gpt-6.2-sol` and `max` reasoning.
 Set `--model` and `--effort` to change both sessions together.
 
 The runner copies the same input and peer skills into both workspaces.
-Only the enabled workspace receives the candidate skills.
+The enabled workspace receives the proposed skills.
+The baseline starts without the candidates for a new skill evaluation.
+For an edit, the baseline receives the supplied current versions.
 The runner checks model-visible catalogs before it submits either prompt.
 Session overrides hide installed copies of staged skills.
 Each session gets the same prompt bytes.
@@ -52,9 +63,11 @@ After a correction, repeat the affected pair with a new result path.
 
 ## Runner checks
 
-| Protected behavior                                                               | Defect caught                                                                                   | Gap in the other checks                                |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Both sessions get the same task and independent workspaces.                      | A session sees the rubric, changes the other input, or loses its read evidence.                 | A correct answer can hide a contaminated task.         |
-| Only the enabled catalog contains every candidate.                               | A group comparison leaves a candidate active in the baseline.                                   | A single candidate cannot exercise group selection.    |
-| Catalog mismatches stop both sessions.                                           | An installed duplicate or an unrelated skill makes the comparison invalid.                      | A successful model run accepts either catalog.         |
-| A failed or unfinished session keeps its evidence and marks the pair incomplete. | A failed session loses its trace, or an incomplete turn with exit code zero counts as complete. | A successful pair cannot exercise either failure path. |
+| Protected behavior                                                               | Defect caught                                                                                   | Gap in the other checks                                  |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Both sessions get the same task and independent workspaces.                      | A session sees the rubric, changes the other input, or loses its read evidence.                 | A correct answer can hide a contaminated task.           |
+| For new skills, only the enabled catalog contains the candidates.                | A group comparison leaves a candidate active in the baseline.                                   | A single candidate cannot exercise group selection.      |
+| An edit compares the current and proposed skill, including bundled resources.    | The baseline loses the current skill or uses the proposed version.                              | The new skill checks expect an empty candidate baseline. |
+| An edit requires the current version before it can run.                          | A missing baseline path silently turns an edit into a new skill comparison.                     | Successful edits supply all candidate versions.          |
+| Catalog mismatches stop both sessions.                                           | An installed duplicate or an unrelated skill makes the comparison invalid.                      | A successful model run accepts either catalog.           |
+| A failed or unfinished session keeps its evidence and marks the pair incomplete. | A failed session loses its trace, or an incomplete turn with exit code zero counts as complete. | A successful pair cannot exercise either failure path.   |

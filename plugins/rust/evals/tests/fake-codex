@@ -9,38 +9,38 @@ from pathlib import Path
 args = sys.argv[1:]
 work = Path(args[args.index("-C") + 1])
 skills = work / ".agents" / "skills"
-enabled = (skills / "candidate" / "SKILL.md").is_file()
+has_candidate = (skills / "candidate" / "SKILL.md").is_file()
 fault = os.environ.get("PAIR_TEST_FAULT")
 
 if "debug" in args:
     entries = [
-        f"- {path.parent.name}: local guide (file: r0/{path.parent.name}/SKILL.md)"
+        f"- {path.parent.name}: {path.read_text().strip()} (file: r0/{path.parent.name}/SKILL.md)"
         for path in sorted(skills.glob("*/SKILL.md"))
     ]
     installed = "/installed/candidate/SKILL.md"
     if fault == "leak" or not any(installed in arg for arg in args):
         entries.append(f"- rust:candidate: installed guide (file: {installed})")
-    if fault == "mismatch" and enabled:
+    if fault == "mismatch" and has_candidate:
         entries.append("- outside: unrelated skill (file: /outside/SKILL.md)")
     catalog = [f"- `r0` = `{skills}`", "### Available skills", *entries]
     print(json.dumps([{"text": "\n".join(catalog)}]))
 elif "exec" in args:
     prompt = sys.stdin.buffer.read()
     target = Path(args[args.index("-o") + 1])
-    side = "enabled" if enabled else "baseline"
+    side = target.parent.name
     source = work / "source.txt"
     assert source.read_text() == "original\n"
     assert {item.name for item in work.iterdir()} == {".agents", "source.txt"}
     source.write_text(side)
     target.write_bytes(prompt)
-    if fault == "fail" and enabled:
+    if fault == "fail" and side == "enabled":
         print("candidate failed", file=sys.stderr)
         print(json.dumps({"type": "turn.failed"}))
         sys.exit(7)
-    if fault == "partial" and enabled:
+    if fault == "partial" and side == "enabled":
         print(json.dumps({"type": "turn.started"}))
         sys.exit(0)
-    if enabled:
+    if has_candidate:
         item = {
             "type": "command_execution",
             "exit_code": 0,

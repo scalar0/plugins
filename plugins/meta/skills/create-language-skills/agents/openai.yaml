@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Create Language Skills'
+    short_description: 'Build skills from language design guidance'
+    default_prompt: 'Use $create-language-skills to turn this programming language guide into implementation and review skills.'

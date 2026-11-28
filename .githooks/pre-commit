@@ -10,4 +10,36 @@ for script in **/scripts/update.sh; do
     bash "$script"
 done
 
-prettier --write .
+scratch_dir=$(mktemp -d)
+trap 'rm -rf -- "$scratch_dir"' EXIT
+
+git diff --cached --name-only --diff-filter=ACMRT -z -- > "$scratch_dir/changed"
+mapfile -d '' -t changed < "$scratch_dir/changed"
+if (( ${#changed[@]} == 0 )); then
+    exit 0
+fi
+
+# Copy index blobs so checkout filters cannot change the bytes under review.
+tree="$scratch_dir/index"
+mkdir -- "$tree"
+git ls-files --stage -z > "$scratch_dir/entries"
+while IFS= read -r -d '' entry; do
+    IFS=' ' read -r mode object stage <<< "${entry%%$'\t'*}"
+    [[ "$mode" == 100* && "$stage" == 0 ]] || continue
+    destination="$tree/${entry#*$'\t'}"
+    mkdir -p -- "${destination%/*}"
+    git cat-file blob "$object" > "$destination"
+done < "$scratch_dir/entries"
+
+paths=()
+for path in "${changed[@]}"; do
+    if [[ -f "$tree/$path" ]]; then
+        paths+=("$path")
+    fi
+done
+if (( ${#paths[@]} > 0 )); then
+    (
+        cd "$tree"
+        prettier --check --ignore-unknown -- "${paths[@]}"
+    )
+fi
