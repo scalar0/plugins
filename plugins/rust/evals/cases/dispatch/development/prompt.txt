@@ -1,0 +1,7 @@
+Let callers queue label writes that capture state in `LabelQueue` in `lib.rs`.
+Keep the existing ways to create a queue, enqueue an action, and flush it.
+A single queue must accept plain functions and different closures.
+An action can borrow local caller state that outlives the queue.
+An action can also take ownership of a `String` and move it into the label list when it runs.
+Run each action once, in the order the caller queued it, during `flush`.
+Keep the queue reusable after a flush.

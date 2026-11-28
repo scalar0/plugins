@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust FFI'
+    short_description: 'Check Rust C ABI types, lifetimes, and release'
+    default_prompt: 'Use $ffi to review this Rust wrapper against its C header.'

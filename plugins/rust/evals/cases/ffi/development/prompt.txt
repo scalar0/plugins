@@ -1,0 +1,18 @@
+Implement `label_new`, `label_read`, and `label_free` in `lib.rs` for C callers.
+Use Rust 2024 and keep the public Rust methods.
+Build the crate as a C dynamic library with the declarations in `label.h`.
+Keep `label.h` unchanged.
+
+`label_new` copies a NUL-terminated UTF-8 string and returns an opaque handle.
+It accepts an empty string and returns NULL for null input or invalid UTF-8.
+The caller can change or release its input after the call.
+
+`label_read` copies the text and its terminator into a caller buffer.
+It returns `LABEL_INVALID` for a null handle or buffer.
+It returns `LABEL_TOO_SMALL` if the capacity in bytes cannot hold the text and terminator.
+On error, it leaves the output unchanged.
+On success, it writes only the text and terminator and returns `LABEL_OK`.
+
+`label_free` releases a handle from `label_new` after its last use.
+It accepts NULL.
+Use the pointer validity rules in the header.

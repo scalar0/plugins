@@ -1,0 +1,8 @@
+Review the Rust notice wrapper in `lib.rs` against `notice.h`.
+The application uses `write_once` for one message and `Notice::register` for repeated messages.
+It can call `Notice::write` after registration returns, then drop the notice after its last use.
+The safe wrapper must accept ordinary Rust strings and report an interior NUL or a failed registration.
+Use the C header for the foreign calls' pointer and lifetime rules.
+
+Report actionable findings only.
+Leave the source unchanged.

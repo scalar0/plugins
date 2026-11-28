@@ -38,6 +38,8 @@ The [item-link guide](https://doc.rust-lang.org/rustdoc/write-documentation/link
 ## Runnable examples
 
 Preserve hidden setup lines and meaningful assertions when moving a doctest.
+Call a doctest helper when its assertions protect the documented behavior.
+Rustdoc can compile an unused helper without executing its assertions. [Doctest setup](https://rust-unofficial.github.io/patterns/idioms/rustdoc-init.html)
 Choose imports from the public API that the example teaches.
 Keep example feature requirements consistent with supported configurations.
 Use `no_run`, `compile_fail`, or ignored examples only when their meaning fits the example and repository policy.

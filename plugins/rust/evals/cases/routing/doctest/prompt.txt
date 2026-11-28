@@ -1,0 +1,2 @@
+Repair the doctest on status so rustdoc executes its assertion.
+Preserve the public Rust and C interfaces and the status mapping.

@@ -1,0 +1,8 @@
+[package]
+name = "writer"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ticket-types = { path = "../deps/ticket-types-v2" }
+wire-codec = { path = "../deps/wire-codec-v2" }

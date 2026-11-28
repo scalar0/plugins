@@ -1,0 +1,6 @@
+Review the constructors and builder for `BatchLimits` in `lib.rs`.
+The storage writer requires a positive chunk size that fits in the batch.
+The published chunk size is 4096 bytes.
+The published batch limit is 16384 bytes.
+Callers can set either limit and use a fresh builder for each batch.
+Submit actionable findings only.

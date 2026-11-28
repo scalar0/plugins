@@ -1,0 +1,8 @@
+Review how `apply_batch` in `lib.rs` runs and undoes edit commands.
+The batch applies edits in caller order.
+A rejected edit leaves the list unchanged.
+After the first rejection, undo only successful edits, from the most recent to the oldest.
+Return the error from the rejected edit.
+Callers can pass mixed edit types that borrow local data.
+Report only actionable findings.
+Leave the source intact.

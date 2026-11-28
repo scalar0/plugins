@@ -53,19 +53,19 @@ Notes:
 ## Local machine index workflow (current docs)
 
 1. Create a local index directory:
-   - `sysand index init`
+    - `sysand index init`
 2. Add a package archive:
-   - `sysand index add --kpar-path MyProject.kpar`
+    - `sysand index add --kpar-path MyProject.kpar`
 3. If `.project.json` in the KPAR has no `publisher`, provide an IRI explicitly:
-   - `sysand index add my:iri/my-project --kpar-path MyProject.kpar`
+    - `sysand index add my:iri/my-project --kpar-path MyProject.kpar`
 4. Optionally manage published versions:
-   - yank: `sysand index yank --version <VERSION> <IRI>`
-   - remove: `sysand index remove --version <VERSION> <IRI>` or `sysand index remove --project <IRI>`
+    - yank: `sysand index yank --version <VERSION> <IRI>`
+    - remove: `sysand index remove --version <VERSION> <IRI>` or `sysand index remove --project <IRI>`
 5. Serve the index directory over HTTP (testing example):
-   - `python3 -m http.server 8080`
+    - `python3 -m http.server 8080`
 6. Consume it from clients:
-   - `sysand add pkg:sysand/<publisher>/<name> --index http://localhost:8080`
-   - or replace the public default index with `--default-index http://localhost:8080`
+    - `sysand add pkg:sysand/<publisher>/<name> --index http://localhost:8080`
+    - or replace the public default index with `--default-index http://localhost:8080`
 
 Important guidance from docs:
 

@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Resource Guards'
+    short_description: 'Manage scoped cleanup and fallible completion in Rust'
+    default_prompt: 'Use $resource-guards to review this Rust change for resource leaks and duplicate releases.'

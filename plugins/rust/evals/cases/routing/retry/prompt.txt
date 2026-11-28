@@ -1,0 +1,3 @@
+Implement offer so an empty slot accepts a job.
+When the slot is full, return the original job so the caller can retry it.
+Preserve the occupied slot.

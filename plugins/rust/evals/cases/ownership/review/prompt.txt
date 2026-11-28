@@ -1,0 +1,3 @@
+Review `publish` for avoidable copies.
+Existing callers keep their schema handles and depend on the public API.
+Report findings without editing the file.

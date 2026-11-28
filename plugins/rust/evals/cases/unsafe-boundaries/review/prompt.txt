@@ -1,0 +1,5 @@
+Review the public `ChannelLabel` methods in `lib.rs`.
+The label comes from raw bytes, and callers need a UTF-8 text view after every safe edit.
+If a replacement fails, the caller must keep the prior label.
+Use static inspection.
+Report findings only and leave the file intact.

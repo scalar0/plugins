@@ -1,0 +1,5 @@
+Workers use `sync` to encode ticket IDs.
+Keep `reports` and `renderer` out of the normal dependency graph of `sync` for all features and targets.
+A caller must be able to use `TicketId` without compiling `reports`, `renderer`, or `sync`.
+Keep `reports::TicketId` and its public API.
+Keep the signatures and output of `reports::render_ticket` and `sync::encode_ticket`.

@@ -1,0 +1,3 @@
+Let callers pass a substring directly to `is_ready`.
+Remove the per-label allocation in `has_ready`.
+Preserve exact, case-sensitive matching.

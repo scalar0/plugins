@@ -1,0 +1,4 @@
+Review the public API changes in `lib.rs` for the next minor release.
+`previous.rs` is the released version of the `jobs` crate.
+`caller.rs` is an existing downstream crate.
+Report only actionable findings with their location, consequence, and fix.

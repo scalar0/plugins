@@ -1,0 +1,6 @@
+Fix the slot leak in `upload` when `Lease::stage` rejects a payload.
+Callers also use `UploadSlot::checkout` directly and can leave the scope without calling `Lease::finish`.
+Release the slot exactly once on scope exit or after `Lease::finish`, including when it fails.
+Return the worker error from `UploadSlot::store` to the caller of `Lease::finish` or `upload`.
+Store the payload only during explicit completion.
+Preserve the public API.

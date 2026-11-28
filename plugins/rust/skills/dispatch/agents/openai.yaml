@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Dispatch'
+    short_description: 'Choose Rust strategies and deferred actions'
+    default_prompt: 'Use $dispatch to review the caller contract for this Rust command queue.'

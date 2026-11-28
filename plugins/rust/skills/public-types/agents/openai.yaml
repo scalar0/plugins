@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Public Types'
+    short_description: 'Design and review Rust public types'
+    default_prompt: 'Use $public-types to review this Rust API change for type safety and caller compatibility.'

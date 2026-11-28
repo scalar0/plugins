@@ -1,12 +1,12 @@
 {
     "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
     "name": "rust",
-    "description": "Skills for Rust code checks and documentation.",
+    "description": "Skills for Rust code design, review, Clippy, and documentation.",
     "extensions": {
         "com.openai": {
             "interface": {
-                "shortDescription": "Check Rust code and documentation.",
-                "longDescription": "Use skills to inspect Clippy results and write Rust documentation.",
+                "shortDescription": "Design and review Rust code, crates, and C interfaces.",
+                "longDescription": "Design public types, construction APIs, dispatch, and traversal. Review ownership, resource guards, crate boundaries, and foreign interfaces. Check Clippy results and Rust documentation.",
                 "developerName": "scalar0",
                 "category": "Productivity",
                 "capabilities": ["Read", "Write"],

@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Construction'
+    short_description: 'Choose Rust constructors, defaults, and builders'
+    default_prompt: 'Use $construction to review the defaults and validation in this Rust API.'

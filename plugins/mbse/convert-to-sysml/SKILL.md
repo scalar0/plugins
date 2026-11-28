@@ -56,18 +56,19 @@ If the user provides a raw PDF or other source document instead of contract-conf
     - Ambiguous claims → keep conservative and mark assumptions.
 5. Map structural facts into SysML constructs using this table.
 
-    | Evidence                           | SysML construct           |
-    |------------------------------------|---------------------------|
-    | whole device                       | `part def`                |
-    | named constituent                  | nested `part`             |
-    | I/O terminal / connector / port    | `port def` + `port` usage |
-    | exchanged signal or message        | `item def`                |
-    | static property with units         | `attribute` with value    |
-    | explicit link between endpoints    | `connection`              |
+    | Evidence                        | SysML construct           |
+    | ------------------------------- | ------------------------- |
+    | whole device                    | `part def`                |
+    | named constituent               | nested `part`             |
+    | I/O terminal / connector / port | `port def` + `port` usage |
+    | exchanged signal or message     | `item def`                |
+    | static property with units      | `attribute` with value    |
+    | explicit link between endpoints | `connection`              |
 
     For multiplicity: use `[N]` for exact counts, `[1]` for single confirmed instances, omit brackets when count is unknown.
 
     Derive SysML names from JSON keys by converting `snake_case` to `PascalCase` for `def` names and `camelCase` for usages (e.g. `rs_485_port` → `Rs485Port` / `rs485Port`).
+
 6. Build the smallest model that fits the extracted facts.
     - Prefer black-box structure when the JSON does not justify decomposition.
     - Do not infer hidden parts from flat capability or marketing fields.
@@ -124,18 +125,19 @@ Input:
 
 ```json
 {
-  "data": {
-    "interfaces": {
-      "ethernet": "1 × RJ45 100 M self-adaptive",
-      "rs_485": "2 ports, 2-wire"
+    "data": {
+        "interfaces": {
+            "ethernet": "1 × RJ45 100 M self-adaptive",
+            "rs_485": "2 ports, 2-wire"
+        },
+        "general": {"weight_kg": 0.35}
     },
-    "general": { "weight_kg": 0.35 }
-  },
-  "metadata": { "source_file": "acme-encoder-ds.pdf", "pages_used": [3] }
+    "metadata": {"source_file": "acme-encoder-ds.pdf", "pages_used": [3]}
 }
 ```
 
 Extracted facts:
+
 - `["data","interfaces","ethernet"]` → port, 1×, RJ45
 - `["data","interfaces","rs_485"]` → port, 2×, RS-485
 - `["data","general","weight_kg"]` → attribute, 0.35 kg

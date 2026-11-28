@@ -1,0 +1,2 @@
+Repair the broken rustdoc link on `status`.
+Preserve the public API.

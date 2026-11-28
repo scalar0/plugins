@@ -15,6 +15,7 @@ Each entry from `filter.jq` has the shape:
 ```
 
 Fields:
+
 - `page` — source page number
 - `line_pos` — vertical position in PDF units; lines sharing the same `line_pos` are already merged into one entry
 - `heading` — `true` only when the line is a single bold token; treat as a conservative signal (see below)

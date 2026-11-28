@@ -159,6 +159,8 @@ The grace period is set in `.aspect/config.axl`, by the user rather than by an a
 
 ```python
 load("@aspect//traits.axl", "Worktrees")
+
+
 def config(ctx: ConfigContext):
     ctx.traits[Worktrees].abandoned_grace_hours = 48
 ```

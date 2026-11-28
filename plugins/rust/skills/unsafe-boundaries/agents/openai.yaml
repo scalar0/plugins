@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Unsafe Boundaries'
+    short_description: 'Build and review safe interfaces for unsafe Rust'
+    default_prompt: 'Use $unsafe-boundaries to review this Rust interface for paths that break its safety invariants.'

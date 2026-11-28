@@ -1,0 +1,3 @@
+Review the crate interfaces used by the downstream `worker` binary.
+Report findings only.
+Leave the source and manifests intact.

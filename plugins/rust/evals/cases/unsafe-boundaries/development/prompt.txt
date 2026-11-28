@@ -1,0 +1,6 @@
+Fix `PreviewBuffer::replace` in `lib.rs`.
+The buffer holds up to eight bytes, and its byte view currently uses an unchecked slice.
+Accept any value from zero to eight bytes.
+If a value exceeds eight bytes, return `TooLong` and keep the prior value.
+Keep `as_bytes` as a borrowed view of the current value after every call to `replace`.
+Preserve the public API that `caller.rs` uses.

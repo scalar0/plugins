@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Tree Traversal'
+    short_description: 'Choose a traversal for recursive Rust data'
+    default_prompt: 'Use $tree-traversal to review this Rust syntax tree pass for missed children and scope errors.'

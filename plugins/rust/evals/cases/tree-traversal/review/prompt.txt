@@ -1,0 +1,7 @@
+Review the `startup_dependencies` visitor in `lib.rs`.
+`startup_dependencies` lists the startup load paths in evaluation order.
+It also counts the calls that run at startup.
+A call evaluates its target before its argument.
+A deferred body runs after startup.
+Report findings only.
+Use `lib.rs` as read-only input.

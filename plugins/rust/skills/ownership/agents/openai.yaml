@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Ownership'
+    short_description: 'Choose when to borrow, move, or clone Rust values'
+    default_prompt: 'Use $ownership to review this Rust change for unnecessary clones and ownership errors.'

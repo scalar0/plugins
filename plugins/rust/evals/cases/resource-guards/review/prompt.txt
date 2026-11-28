@@ -1,0 +1,7 @@
+Review `ExportPool::checkout` and the `Export` cleanup paths in `lib.rs`.
+Callers can hold more than one lease at a time.
+Each successful checkout must reserve a distinct slot until its lease ends.
+A lease can end through `Export::finish`, `Export::discard`, or `Drop`.
+The pool must get the slot back once per lease, including on a flush error.
+Callers depend on the result of `Export::finish` to tell whether the flush succeeded.
+Report findings only and leave the file intact.

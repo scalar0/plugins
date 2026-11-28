@@ -1,0 +1,12 @@
+Add a configurable maximum delay to `RetrySettings` in `lib.rs`.
+The retry worker reads both delays through the existing getters.
+Preserve the existing public API.
+
+Callers with two delay values use `RetrySettings::with_delays(initial_delay, max_delay)`.
+That method returns `Result<RetrySettings, RetrySettingsError>`.
+Builder callers set the limit with `max_delay(&mut self, delay: Duration) -> &mut Self`.
+They can set either delay first and reuse the builder after a build succeeds or fails.
+
+Keep the published defaults of 100 milliseconds for the initial delay and 2 seconds for the maximum delay.
+Return `ZeroInitialDelay` if the initial delay is zero.
+Return `InitialDelayExceedsMax` if the initial delay is greater than the maximum delay.

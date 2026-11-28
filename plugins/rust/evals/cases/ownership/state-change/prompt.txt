@@ -1,0 +1,3 @@
+Implement `Queue::start` to move the pending job into the active slot when the queue is idle.
+Return whether a job started.
+If no job starts, keep both slots as they were.

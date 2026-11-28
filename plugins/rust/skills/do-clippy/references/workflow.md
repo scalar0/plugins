@@ -17,6 +17,10 @@ Keep parsing, hashing, staging, and patch construction private to `clippy-index.
 
 ## Configuration
 
+When reviewing lint policy, check the project's toolchain and Cargo lint settings.
+A compiler upgrade can make a crate with `#![deny(warnings)]` fail its own build.
+Use named lints for specific contracts or apply a deliberate warnings policy in CI. [Warning policy](https://rust-unofficial.github.io/patterns/anti_patterns/deny-warnings.html) | [Cargo lint settings](https://doc.rust-lang.org/cargo/reference/manifest.html#the-lints-section)
+
 Pass a configuration path explicitly, or allow `scan` to load `<root>/clippy-index.json`, or use defaults when neither exists.
 Reject unknown fields, unknown packages or features, invalid types, duplicate features, and strings containing NUL.
 

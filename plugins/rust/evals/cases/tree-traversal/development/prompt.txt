@@ -1,0 +1,7 @@
+Fix `qualify_import` in `lib.rs` so it rewrites uses inside nested expressions.
+If a `Name` matches `import` and has no local binding, change it to `QualifiedName` with the supplied module.
+A `Let` binding is in scope in its body only.
+Keep each expression's span.
+Keep binding names, existing qualified names, and other unqualified names.
+Keep literals and child order.
+Keep the public API.

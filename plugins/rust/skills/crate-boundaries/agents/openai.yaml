@@ -1,0 +1,4 @@
+interface:
+    display_name: 'Rust Crate Boundaries'
+    short_description: 'Design and review Rust crate boundaries'
+    default_prompt: 'Use $crate-boundaries to review this Rust crate split for dependency and public API problems.'
