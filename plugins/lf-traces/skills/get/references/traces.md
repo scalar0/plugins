@@ -20,6 +20,17 @@ Use `getObservationFieldSchema` and `getObservationFilterSchema` to choose field
 For sessions, request `sessionId` in `fields` and use a supported exact session ID filter.
 Reuse links returned by Langfuse and give the trace or observation ID when a link is unavailable.
 
+## Find a session
+
+Resolve the session ID from the supplied trace reference when needed.
+Use explicit bounds, verified evidence timestamps, or the known project access window, in that order.
+If none is available, search from the start of the previous calendar day to the run start.
+Use the known time zone or UTC.
+Filter by the exact session or trace ID.
+If a match supplies verified session bounds, use those bounds for a review without explicit dates.
+If the fallback search cannot establish full session coverage, report partial coverage.
+If the search cannot resolve the session, report the ID and the bounds searched.
+
 # Read metrics
 
 1. Call `getMetricsSchema` before `queryMetrics`.

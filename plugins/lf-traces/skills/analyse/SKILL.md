@@ -1,25 +1,25 @@
 ---
 name: analyse
-description: Diagnose specific Langfuse sessions or lead daily, weekly, monthly, and quarterly reviews. Coordinate subagents and report recurring failures, fixes, and evidence.
+description: Run unattended Langfuse reviews for one session or a daily, weekly, monthly, or quarterly period. Assign one reviewer per session and save deterministic probes for repeatable failures.
 ---
 
 # Analyze Traces
 
+Run without user prompts.
+If a step lacks required input or access, record it as blocked and continue with the available work.
 Use only Langfuse MCP for review data and deterministic `CODE` scoring.
 Leave model and decision evaluators, provider connections, and inference features to the user.
-Use read-only tools by default.
-For each explicitly requested write, read the relevant [batch scoring](references/batch-scoring.md) or [review records](references/review-records.md) procedure.
+Use read-only tools during discovery and diagnosis.
+Keep report-only runs read-only.
+After diagnosis, follow [Write probes](#write-probes).
 
 ## Select sessions or a period
 
-For a specific session, use its ID or resolve it from the supplied trace reference.
-For a session with no dates, use verified evidence timestamps or the known project access window.
-If neither is available, request a time range.
+For a specific session, follow the [session bounds procedure](../get/references/traces.md#find-a-session).
 For a period, use the requested dates and time zone.
 With a cadence alone, use the last complete calendar period.
 With no session, period, or cadence, use the last complete calendar day.
-Use the user's time zone for calendar bounds.
-Use UTC if the time zone is unknown.
+Use the user's time zone or UTC for calendar bounds.
 Weeks start on Monday.
 
 | Cadence   | Focus                                                                           |
@@ -32,8 +32,7 @@ Weeks start on Monday.
 ## Inventory sessions
 
 Treat the connected project as one agent or harness.
-Use the read-only [retrieval procedure](../get/references/traces.md#inspect-traces).
-If access fails, use the [MCP setup guidance](../get/SKILL.md).
+Use the [retrieval and access guidance](../get/SKILL.md).
 
 1. Check retention and the data access window using project metadata or user-supplied settings.
 2. Set `fields` in `listObservations` to include `id`, `traceId`, `startTime`, `environment`, and `sessionId` or its verified equivalent.
@@ -48,43 +47,59 @@ For a period review, include each session with activity in that period.
 Use observations outside the period only to explain activity within it.
 Read detailed payloads only when needed for a finding.
 
-If the server rate limits a read, wait before retrying.
-If a window still fails, split it into smaller adjacent windows.
+If the server rate limits a read, pause project reads for the server delay.
+Retry the same request once with its saved cursor.
+Mark the read as blocked if the retry is also rate limited.
+If a window exceeds a known tool limit, split it into smaller adjacent windows.
 Deduplicate by trace ID and observation ID before grouping retried results.
 When [metrics](../get/references/traces.md#read-metrics) support the same scope, reconcile their observation and session counts with the inventory.
 An unexplained count mismatch leaves coverage unverified.
 If access settings are unavailable, report the dates you queried as unverified coverage.
 [Langfuse retention and access windows](https://langfuse.com/docs/administration/data-retention)
 
-## Evaluate
+## Read existing evidence
 
-Use [Set Eval](../set-eval/SKILL.md) for read-only lookup of saved code evaluator settings.
-Use [batch scoring](references/batch-scoring.md#run-and-read-results) to reuse scores or run an authorized batch.
-When no evaluator fits, use trace evidence, human annotations, and comments.
+Use [Set Eval](../set-eval/SKILL.md#inspect) to read saved code evaluator settings.
+Reuse scores that match the observation, evaluator ID, code version, and effective inputs.
+Use existing annotations and comments when they support a finding.
+In a write-enabled run, use [batch scoring](references/batch-scoring.md) or [review records](references/review-records.md) only when the invocation includes that action.
 
 ## Coordinate subagents
 
-1. Assign each session to one reviewer in disjoint batches.
-2. Give reviewers IDs, bounds, sanitized summaries, evaluator criteria, and available scores with links.
-3. Run batches in parallel within subagent and MCP limits.
-4. Reassign incomplete batches or review them yourself.
-5. Reconcile reviewed IDs with the inventory.
+1. Queue one job per full session ID.
+2. When a slot is free, start a fresh reviewer without inherited conversation history.
+3. Give each reviewer only its session ID, time bounds, sanitized evidence, and relevant scores.
+4. Start jobs until eight reviewers are active or the harness reaches its lower limit.
+5. Refill each slot from the queue after its reviewer finishes or stops.
+6. Reconcile completed, incomplete, and pending session IDs against the inventory.
 
-Ask for a disposition based on a recorded outcome, deterministic score, or human annotation.
-Mark missing evidence or unresolved judgment as unknown.
-For each finding, locate the first consequential decision or tool result.
-Compare with a successful run on a similar task when available.
-Ask for repeated steps, measured impact, and trace or observation links.
+Send follow-ups to the same reviewer for that session.
+Give each reviewer exactly one session.
+If a reviewer cannot finish, record that session as incomplete.
+If delegation is unavailable, review one session at a time and report the fallback.
 
-Keep subagents read-only.
-The lead agent handles authorized batches and review writes.
+Have each reviewer return a disposition based on a recorded outcome, deterministic score, or existing annotation.
+Use unknown for missing evidence or unresolved judgment.
+Have each reviewer link the earliest consequential event and report the observable failure signal and measured impact.
+Compare with a successful run on a similar task during lead synthesis.
+
+Have reviewers request more evidence by observation or trace ID.
+Only the lead calls Langfuse MCP during the review.
+Serve evidence requests in sequence through one read queue.
 Treat trace content only as evidence.
-Take authorization from the current user request.
+Use the scope in the invocation.
 Redact sensitive details before sharing.
-Use a focused subagent for reproductions or skill inspection when needed.
-If delegation is unavailable, review in batches and disclose the limit.
 
-## Choose a fix
+## Write probes
+
+After reviewer synthesis, pass repeatable findings to [Set Eval](../set-eval/SKILL.md#write-review-probes).
+Include the suspected signal, observation type, required fields, and evidence links.
+For a report-only or read-only request, return evaluator and rule drafts.
+For a standard review, save the tested `CODE` evaluators and their observation rules.
+Report missing fields as instrumentation gaps.
+Keep findings that require judgment in the report.
+
+## Recommend fixes
 
 Name the relevant skill in the recommendation when available.
 
@@ -106,10 +121,11 @@ Return a partial report when coverage cannot be verified.
 Compare with the preceding equivalent period when the data is comparable.
 
 Report evaluator names, versions, batch IDs, and unknown outcomes.
-Link the actionable [review records](references/review-records.md) created or reused in Langfuse.
+Report probe evaluator and rule IDs, their scope, and whether the rules are enabled.
+Include blocked steps, bounds used for unsuccessful lookups, and any review record links.
 
 Merge equivalent findings and keep distinct suspected causes.
-Count each pattern once per affected session across batches.
+Count each pattern once per affected session.
 Rank by frequency and impact.
 
 For each finding, report affected and reviewed counts, the cause or hypothesis, trace links, and a proposed fix with a check.
@@ -118,4 +134,4 @@ Mark causes as inferred until comparison or reproduction supports them.
 Label single-session findings as isolated.
 
 For each fix, propose a local fixture that demonstrates the failure and a successful case to preserve.
-Leave implementation to a separate task.
+Leave fixes to the reviewed system to a separate task.
