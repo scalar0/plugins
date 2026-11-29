@@ -1,0 +1,17 @@
+{
+    "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+    "name": "lf-traces",
+    "description": "Skills for Langfuse trace retrieval, session reviews, and deterministic evaluation.",
+    "extensions": {
+        "com.openai": {
+            "interface": {
+                "shortDescription": "Review agent sessions in Langfuse.",
+                "longDescription": "Retrieve traces, review agent sessions, and configure deterministic evaluators through Langfuse MCP.",
+                "developerName": "scalar0",
+                "category": "Productivity",
+                "capabilities": ["Read", "Write"],
+                "defaultPrompt": ["Use the right skill for this task."]
+            }
+        }
+    }
+}

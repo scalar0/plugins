@@ -41,6 +41,18 @@
             "category": "Productivity"
         },
         {
+            "name": "lf-traces",
+            "source": {
+                "source": "local",
+                "path": "./plugins/lf-traces"
+            },
+            "policy": {
+                "installation": "AVAILABLE",
+                "authentication": "ON_INSTALL"
+            },
+            "category": "Productivity"
+        },
+        {
             "name": "rust",
             "source": {
                 "source": "local",

@@ -4,6 +4,10 @@
         "langfuse": {
             "type": "streamable-http",
             "url": "https://cloud.langfuse.com/api/public/mcp"
+        },
+        "langfuse-docs": {
+            "type": "streamable-http",
+            "url": "https://langfuse.com/api/mcp"
         }
     }
 }
