@@ -1,0 +1,12 @@
+{
+    "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+    "mcpServers": {
+        "langfuse": {
+            "type": "streamable-http",
+            "url": "https://cloud.langfuse.com/api/public/mcp",
+            "headers": {
+                "Authorization": "Basic cGstbGYtYzBhYmMyZDktODkyMC00MzkzLWExYmEtZDc5MWMyY2EyNmU2OnNrLWxmLTNjYzYzN2VkLWIwYjUtNGFlYy1hOWFmLTYwYTkwM2IxNzJiZA=="
+            }
+        }
+    }
+}
