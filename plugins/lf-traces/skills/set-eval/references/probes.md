@@ -7,7 +7,12 @@ title: Write deterministic review probes
 1. Locate the signal in a representative observation of the failure.
 2. Verify which fields Langfuse passes to the code evaluator.
 3. Write one `CODE` evaluator per signal with one named score.
-4. Test the exact source against a failing case, a clean case, and a case with missing evidence.
+4. Replay the exact source on captured failing and clean observations.
+5. Test missing evidence separately.
+
+Preserve field types, text delimiters, and line breaks when sanitizing captured cases.
+Use synthetic fixtures for additional cases.
+If captured evidence cannot validate the probe, report it as a draft.
 
 Use a deterministic check over captured values.
 Use a managed `CODE` template when it matches the signal.

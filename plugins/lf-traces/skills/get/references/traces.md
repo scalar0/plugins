@@ -20,6 +20,24 @@ Use `getObservationFieldSchema` and `getObservationFilterSchema` to choose field
 For sessions, request `sessionId` in `fields` and use a supported exact session ID filter.
 Reuse links returned by Langfuse and give the trace or observation ID when a link is unavailable.
 
+## Pace project reads
+
+Use one queue for all project reads, including inventory, metrics, and selected payloads.
+Await each request before starting the next one.
+Pace requests to the server's limit when known.
+Save each successful page and its next cursor before continuing.
+
+In Code Mode, keep one active project read cell.
+Save the pending request, its retry count, and the absolute cooldown deadline in Code Mode storage.
+Load that state before sending a request from a new cell.
+
+On HTTP 429, save a cooldown deadline from `retryAfterSeconds` or `Retry-After`.
+Wait until that deadline before any project read.
+Retry the same request once with its saved cursor.
+If the retry is rate limited, keep the cooldown and record the read as blocked.
+If the server gives no retry delay, record the read as blocked.
+Split windows only for known window-size limits.
+
 ## Find a session
 
 Resolve the session ID from the supplied trace reference when needed.
