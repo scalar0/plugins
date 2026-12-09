@@ -1,0 +1,267 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Verified Android phone flash profile",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["$schema", "identity", "flasher", "recovery", "linux", "k3s"],
+    "properties": {
+        "$schema": {
+            "const": "./device-profile.schema.json"
+        },
+        "identity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["model", "device", "androidAbi", "soc", "pitCpuTag"],
+            "properties": {
+                "model": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "device": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "androidAbi": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "soc": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Processor model."
+                },
+                "pitCpuTag": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                }
+            }
+        },
+        "flasher": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "version",
+                "releaseUrl",
+                "archive",
+                "archiveSha256",
+                "binarySha256",
+                "backend"
+            ],
+            "properties": {
+                "version": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "releaseUrl": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                },
+                "archive": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "archiveSha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "SHA-256 of the published archive."
+                },
+                "binarySha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "SHA-256 of the executable in the verified archive."
+                },
+                "backend": {
+                    "const": "vcom"
+                }
+            }
+        },
+        "recovery": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "downloadPage", "image"],
+            "properties": {
+                "version": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "downloadPage": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                },
+                "image": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["name", "partition", "size", "sha256"],
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                        },
+                        "partition": {
+                            "const": "RECOVERY"
+                        },
+                        "size": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$",
+                            "description": "SHA-256 of the uncompressed image."
+                        }
+                    }
+                }
+            }
+        },
+        "linux": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "version",
+                "releaseUrl",
+                "imageBaseUrl",
+                "byName",
+                "images",
+                "userdata"
+            ],
+            "properties": {
+                "version": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "releaseUrl": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                },
+                "imageBaseUrl": {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$"
+                },
+                "byName": {
+                    "type": "string",
+                    "pattern": "^/dev/block/platform/[A-Za-z0-9._-]+/by-name$"
+                },
+                "images": {
+                    "type": "array",
+                    "minItems": 3,
+                    "prefixItems": [
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["name", "partition", "size", "sha256"],
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                                },
+                                "partition": {
+                                    "const": "SYSTEM"
+                                },
+                                "size": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$",
+                                    "description": "SHA-256 of the uncompressed image."
+                                }
+                            }
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["name", "partition", "size", "sha256"],
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                                },
+                                "partition": {
+                                    "const": "VENDOR"
+                                },
+                                "size": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$",
+                                    "description": "SHA-256 of the uncompressed image."
+                                }
+                            }
+                        },
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["name", "partition", "size", "sha256"],
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                                },
+                                "partition": {
+                                    "const": "BOOT"
+                                },
+                                "size": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "sha256": {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9]{64}$",
+                                    "description": "SHA-256 of the uncompressed image."
+                                }
+                            }
+                        }
+                    ],
+                    "items": false
+                },
+                "userdata": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "partition",
+                        "filesystem",
+                        "label",
+                        "mountPoint"
+                    ],
+                    "properties": {
+                        "partition": {
+                            "const": "USERDATA"
+                        },
+                        "filesystem": {
+                            "const": "ext4"
+                        },
+                        "label": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,16}$"
+                        },
+                        "mountPoint": {
+                            "const": "/srv"
+                        }
+                    }
+                }
+            }
+        },
+        "k3s": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "interface", "legacyTools"],
+            "properties": {
+                "version": {
+                    "type": "string",
+                    "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+\\+k3s[0-9]+$"
+                },
+                "interface": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+                },
+                "legacyTools": {
+                    "type": "string",
+                    "pattern": "^/usr/local/libexec/[A-Za-z0-9_-]+$"
+                }
+            }
+        }
+    }
+}

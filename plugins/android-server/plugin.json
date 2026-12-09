@@ -1,0 +1,19 @@
+{
+    "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+    "name": "android-server",
+    "description": "Skills for USB phone inspection, verified Linux installation, and standalone K3s proof.",
+    "extensions": {
+        "com.openai": {
+            "interface": {
+                "shortDescription": "Prepare a phone for standalone K3s.",
+                "longDescription": "Inspect an Android phone over USB, install Linux from a verified device profile, and check standalone K3s after reboot.",
+                "developerName": "scalar0",
+                "category": "Productivity",
+                "capabilities": ["Read", "Write"],
+                "defaultPrompt": [
+                    "Inspect my Android phone over USB for a standalone K3s setup."
+                ]
+            }
+        }
+    }
+}

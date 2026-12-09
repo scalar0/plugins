@@ -24,8 +24,8 @@ If access fails or required input is missing, return available results and name 
 Link to setup instructions when access fails.
 [Project setup](https://langfuse.com/docs/api-and-data-platform/features/mcp-server#set-up) | [Docs setup](https://langfuse.com/docs/docs-mcp)
 
-| Task                                                  | Guide                                               |
-| ----------------------------------------------------- | --------------------------------------------------- |
-| Traces, sessions, and metrics                         | [Retrieve traces and metrics](references/traces.md) |
-| Session diagnosis or periodic review                  | [Analyze Traces](../analyse/SKILL.md)               |
-| Evaluator settings                                    | [Set Eval](../set-eval/SKILL.md)                    |
+| Task                                 | Guide                                               |
+| ------------------------------------ | --------------------------------------------------- |
+| Traces, sessions, and metrics        | [Retrieve traces and metrics](references/traces.md) |
+| Session diagnosis or periodic review | [Analyze Traces](../analyse/SKILL.md)               |
+| Evaluator settings                   | [Set Eval](../set-eval/SKILL.md)                    |

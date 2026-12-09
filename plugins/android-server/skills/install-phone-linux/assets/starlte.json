@@ -1,0 +1,65 @@
+{
+    "$schema": "./device-profile.schema.json",
+    "identity": {
+        "model": "SM-G960F",
+        "device": "starlte",
+        "androidAbi": "arm64-v8a",
+        "soc": "Exynos 9810",
+        "pitCpuTag": "LSI9810"
+    },
+    "flasher": {
+        "version": "2.2.0",
+        "releaseUrl": "https://github.com/topjohnwu/samloader-rs/releases/tag/2.2.0",
+        "archive": "samloader-v2.2.0-windows-x86_64.zip",
+        "archiveSha256": "0132de1b79e208138f980c467f9a7eaa2ffcb72aae14afc3ed13799803c9b9ed",
+        "binarySha256": "b83b8244ecc86ecb4f5efc08e1604214d869838ca59b329e02a34e70832d175b",
+        "backend": "vcom"
+    },
+    "recovery": {
+        "version": "3.7.0_9-0",
+        "downloadPage": "https://dl.twrp.me/starlte/twrp-3.7.0_9-0-starlte.img.html",
+        "image": {
+            "name": "twrp-3.7.0_9-0-starlte.img",
+            "partition": "RECOVERY",
+            "size": 42665984,
+            "sha256": "905f81903849a5b981fe8915c91d2ba025358f79324e2427c2b704a4f9e46a4e"
+        }
+    },
+    "linux": {
+        "version": "v2026.10.16-s9",
+        "releaseUrl": "https://github.com/philipplinux/s9-postmarketos/releases/tag/v2026.10.16-s9",
+        "imageBaseUrl": "https://huggingface.co/PhilippLinux/s9-postmarketos/resolve/main/v2026.10.16-s9/",
+        "byName": "/dev/block/platform/11120000.ufs/by-name",
+        "images": [
+            {
+                "name": "samsung-starlte-root.img",
+                "partition": "SYSTEM",
+                "size": 1322254336,
+                "sha256": "94e7a21f8043115971d28b62bc91b9769ff435e93aa860631936c560d6e70da2"
+            },
+            {
+                "name": "samsung-starlte-boot.img",
+                "partition": "VENDOR",
+                "size": 536870912,
+                "sha256": "c27db3f87a7b83ade6dc372d51030ef242a3bffd28205a949fbe92bc073bd50d"
+            },
+            {
+                "name": "boot.img",
+                "partition": "BOOT",
+                "size": 38752256,
+                "sha256": "cded0cee6c8ea60c3260e18c39a6fa9799bad5610a7509b0e83e464897d329f3"
+            }
+        ],
+        "userdata": {
+            "partition": "USERDATA",
+            "filesystem": "ext4",
+            "label": "s9-srv",
+            "mountPoint": "/srv"
+        }
+    },
+    "k3s": {
+        "version": "v1.37.3+k3s1",
+        "interface": "wlan0",
+        "legacyTools": "/usr/local/libexec/iptables-legacy"
+    }
+}

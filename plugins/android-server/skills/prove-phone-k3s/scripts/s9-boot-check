@@ -1,0 +1,44 @@
+#!/bin/sh
+set -eu
+
+node_ip=${1:?Specify the reserved IPv4 address.}
+wlan=${2:?Specify the Wi-Fi interface.}
+mount_path=${3:?Specify the data mount.}
+label=${4:?Specify the data label.}
+
+if ! printf '%s\n' "$node_ip" | awk -F . '
+    NF != 4 { exit 1 }
+    { for (i = 1; i <= 4; i++) if ($i !~ /^[0-9]+$/ || $i > 255) exit 1 }
+'; then
+    printf '%s\n' 'Specify a valid IPv4 address.' >&2
+    exit 1
+fi
+
+mounted_device=$(awk -v path="$mount_path" '$2 == path && $3 == "ext4" {print $1; exit}' /proc/mounts)
+if [ -z "$mounted_device" ] || [ "$(blkid -s LABEL -o value "$mounted_device")" != "$label" ]; then
+    printf '%s\n' 'Mount the verified ext4 data volume before you start K3s.' >&2
+    exit 1
+fi
+
+attempt=0
+until ip -4 -o addr show dev "$wlan" | awk -v ip="$node_ip" '
+    { split($4, address, "/"); if (address[1] == ip) found = 1 }
+    END { exit !found }
+'; do
+    if [ "$attempt" -ge 30 ]; then
+        printf '%s\n' 'The reserved IPv4 address is absent.' >&2
+        exit 1
+    fi
+    sleep 2
+    attempt=$((attempt + 1))
+done
+
+if rc-service docker status >/dev/null 2>&1; then
+    printf '%s\n' 'Stop Docker before you start this K3s server.' >&2
+    exit 1
+fi
+
+iptables-legacy -C INPUT -i cni0 -s 10.42.0.0/16 -d "$node_ip/32" -p tcp --dport 6443 -j ACCEPT
+iptables-legacy -C INPUT ! -i lo -p tcp --dport 6443 -j DROP
+iptables-legacy -C INPUT ! -i lo -p tcp --dport 10250 -j DROP
+iptables-legacy -C INPUT ! -i lo -p udp --dport 8472 -j DROP

@@ -1,0 +1,282 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../../inspect-phone/scripts/adb-common.bash
+source "$script_dir/../../inspect-phone/scripts/adb-common.bash"
+profile="$script_dir/../assets/starlte.json"
+
+mode=${1:?Specify android, recovery, check, backup, write, or format.}
+shift
+run_dir=
+serial=
+adb_bin=
+samloader_bin=
+approve=
+confirm_usb=0
+confirm_download=0
+while (( $# )); do
+    case "$1" in
+        --run-dir) run_dir=${2:?Specify a private run directory.}; shift 2 ;;
+        --serial) serial=${2:?Specify the Android USB serial.}; shift 2 ;;
+        --adb) adb_bin=${2:?Specify Windows adb.exe.}; shift 2 ;;
+        --samloader) samloader_bin=${2:?Specify Windows samloader.exe.}; shift 2 ;;
+        --approve) approve=${2:?Specify the serial covered by the approval.}; shift 2 ;;
+        --confirm-usb) confirm_usb=1; shift ;;
+        --confirm-download) confirm_download=1; shift ;;
+        *) fail "Unknown option $1." ;;
+    esac
+done
+
+case "$mode" in
+    android | recovery | check | backup | write | format) ;;
+    *) fail 'Specify android, recovery, check, backup, write, or format.' ;;
+esac
+validate_serial
+[[ -d "$run_dir" && ! -L "$run_dir" && -O "$run_dir" ]] || fail 'Use an owned, private run directory.'
+run_dir=$(cd -- "$run_dir" && pwd -P)
+[[ "$(stat -c %a -- "$run_dir")" == 700 ]] || fail 'Set the run directory mode to 0700.'
+exec {run_lock}< "$run_dir"
+flock -n "$run_lock" || fail 'Wait for the other operation in this run directory to finish.'
+
+get_profile() {
+    jq -er "$1" "$profile"
+}
+
+model=$(get_profile '.identity.model')
+device=$(get_profile '.identity.device')
+image_rows=$(get_profile '.linux.images[] | [.partition, .name, .size, .sha256] | @tsv')
+by_name=$(get_profile '.linux.byName')
+userdata=$(get_profile '.linux.userdata.partition')
+label=$(get_profile '.linux.userdata.label')
+
+check_hash() {
+    local actual
+    actual=$(sha256sum < "$1") || fail "Could not read $1."
+    [[ "${actual%% *}" == "$2" ]] || fail "SHA-256 mismatch for $1."
+}
+
+check_image() {
+    local path=$1 expected_size=$2 expected_hash=$3
+    [[ -f "$path" && ! -L "$path" ]] || fail "Image file is missing at $path."
+    [[ "$(stat -c %s -- "$path")" == "$expected_size" ]] || fail "Image size mismatch for $path."
+    check_hash "$path" "$expected_hash"
+}
+
+check_images() {
+    local partition image size digest
+    while IFS=$'\t' read -r partition image size digest; do
+        check_image "$run_dir/$image" "$size" "$digest"
+        if (( $# )); then
+            (( size <= capacities[$partition] )) || fail "The image does not fit in $partition."
+        fi
+    done <<< "$image_rows"
+}
+
+need_approval() {
+    [[ "$approve" == "$serial" ]] || fail 'Use --approve with the serial covered by the owner approval.'
+}
+
+need_windows_adb() {
+    resolve_adb
+    [[ "${adb_bin##*/}" == adb.exe ]] || fail 'Use Windows adb.exe from WSL for this profile.'
+    command -v wslpath >/dev/null || fail 'The Windows flash profile requires WSL.'
+}
+
+if [[ "$mode" == android ]]; then
+    need_windows_adb
+    select_device "$(list_devices)" device
+    [[ "$(property ro.product.model)" == "$model" &&
+       "$(property ro.product.device)" == "$device" &&
+       "$(property ro.product.cpu.abi)" == "$(get_profile '.identity.androidAbi')" ]] ||
+        fail 'The selected phone does not match the S9 profile.'
+    [[ "$(property ro.boot.flash.locked)" != 1 &&
+       "$(property ro.boot.vbmeta.device_state)" != locked ]] || fail 'The phone reports a locked bootloader.'
+    if [[ -e "$run_dir/android-serial" ]]; then
+        [[ ! -L "$run_dir/android-serial" && "$(< "$run_dir/android-serial")" == "$serial" ]] ||
+            fail 'Use a separate run directory for this phone.'
+    else
+        (set -o noclobber; printf '%s\n' "$serial" > "$run_dir/android-serial")
+    fi
+    printf 'S9 profile matched for %s.\n' "$serial"
+    exit
+fi
+
+[[ -f "$run_dir/android-serial" && ! -L "$run_dir/android-serial" &&
+   "$(< "$run_dir/android-serial")" == "$serial" ]] || fail 'Run the Android identity check for this serial first.'
+[[ -s "$run_dir/stock-restore.txt" && ! -L "$run_dir/stock-restore.txt" ]] ||
+    fail 'Record the verified stock restore path in stock-restore.txt.'
+
+if [[ "$mode" == recovery ]]; then
+    need_approval
+    [[ "$confirm_download" == 1 ]] || fail 'Confirm one matching, unlocked phone in Download Mode.'
+    command -v wslpath >/dev/null || fail 'Run the Windows recovery tool from WSL.'
+    [[ -n "$samloader_bin" ]] || fail 'Specify the pinned Windows Samloader executable.'
+    samloader_bin=$(command -v -- "$samloader_bin") || fail 'Samloader executable is unavailable.'
+    check_hash "$samloader_bin" "$(get_profile '.flasher.binarySha256')"
+    recovery_image="$run_dir/$(get_profile '.recovery.image.name')"
+    check_image "$recovery_image" "$(get_profile '.recovery.image.size')" "$(get_profile '.recovery.image.sha256')"
+    check_images
+    samloader=("$samloader_bin" --usb-backend "$(get_profile '.flasher.backend')")
+    detected=$("${samloader[@]}" detect --json | tr -d '\r') || fail 'Samloader did not detect the phone.'
+    jq -e --arg model "$model" --arg serial "$serial" '
+        type == "object" and ((.modelName // "") | . == "" or . == $model)
+        and ((.serialNumber // "") | . == "" or . == $serial)
+    ' <<<"$detected" >/dev/null || fail 'Download Mode reported a different device identity.'
+    pit=$("${samloader[@]}" print-pit --no-reboot | tr -d '\r') || fail 'Samloader could not read the partition table.'
+    grep -Fxq "CPU/bootloader tag: $(get_profile '.identity.pitCpuTag')" <<<"$pit" ||
+        fail 'The partition table reports a different processor.'
+    for partition in RECOVERY SYSTEM VENDOR BOOT "$userdata"; do
+        [[ "$(grep -Fxc "Partition Name: $partition" <<<"$pit" || true)" == 1 ]] ||
+            fail "The partition table must contain exactly one $partition entry."
+    done
+    printf '%s\n' "$pit" > "$run_dir/download-pit.txt"
+    "${samloader[@]}" flash --no-reboot -p RECOVERY "$(wslpath -w "$recovery_image")"
+    printf '%s\n' 'Boot directly into TWRP.'
+    exit
+fi
+
+need_windows_adb
+select_device "$(list_devices)" device recovery
+[[ "$(property ro.product.device)" == "$device" ]] || fail 'Recovery reports a different device.'
+twrp=$(property ro.twrp.version)
+expected_twrp=$(get_profile '.recovery.version')
+[[ "$twrp" == "$expected_twrp" || "$twrp" == "${expected_twrp%%_*}" ]] || fail 'Boot the pinned TWRP recovery.'
+[[ "$(phone 'id -u')" == 0 ]] || fail 'The recovery shell must run as root.'
+features=$("$adb_bin" -s "$serial" features | tr -d '\r')
+tr ',' '\n' <<<"$features" | grep -Fx 'shell_v2' >/dev/null || fail 'ADB shell v2 is unavailable.'
+phone 'set -o pipefail && command -v dd && command -v head && command -v sha256sum' >/dev/null
+
+declare -A targets capacities
+for partition in SYSTEM VENDOR BOOT "$userdata"; do
+    target="$by_name/$partition"
+    phone "test -b $target" || fail "The $partition block device is unavailable."
+    resolved=$(phone "readlink -f $target")
+    [[ "$resolved" =~ ^/dev/block/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+$ ]] ||
+        fail "The block device for $partition is invalid."
+    for previous in "${targets[@]}"; do
+        [[ "$resolved" != "$previous" ]] || fail 'Two partitions resolve to the same block device.'
+    done
+    size=$(phone "blockdev --getsize64 $target" 2>/dev/null) || size=
+    if [[ ! "$size" =~ ^[1-9][0-9]{0,11}$ ]]; then
+        sectors=$(phone "cat /sys/class/block/${resolved##*/}/size")
+        [[ "$sectors" =~ ^[1-9][0-9]{0,10}$ ]] || fail "Cannot read the capacity of $partition."
+        size=$((sectors * 512))
+    fi
+    targets[$partition]=$resolved
+    capacities[$partition]=$size
+done
+
+check_unmounted() {
+    local partition=$1 mounts
+    mounts=$(phone 'cat /proc/mounts')
+    if awk -v resolved="${targets[$partition]}" -v alias="$by_name/$partition" -v part="$partition" '
+        $1 == resolved || $1 == alias { found = 1 }
+        part == "USERDATA" && ($2 == "/data" || $2 == "/sdcard") { found = 1 }
+        part == "SYSTEM" && ($2 == "/system" || $2 == "/system_root" || $2 == "/system_root/system") { found = 1 }
+        part == "VENDOR" && $2 == "/vendor" { found = 1 }
+        END { exit !found }
+    ' <<<"$mounts"; then
+        fail "Unmount $partition in TWRP before you continue."
+    fi
+}
+
+read_hash() {
+    local target=$1 size=$2 hash
+    hash=$(phone "set -o pipefail; head -c $size $target | sha256sum") || fail "Could not read $target."
+    hash=${hash%% *}
+    [[ "$hash" =~ ^[a-f0-9]{64}$ ]] || fail 'Recovery returned an invalid SHA-256.'
+    printf '%s' "$hash"
+}
+
+check_backups() {
+    local partition expected_hash
+    [[ -d "$run_dir/rollback" && ! -L "$run_dir/rollback" &&
+       -f "$run_dir/rollback/SHA256SUMS" && ! -L "$run_dir/rollback/SHA256SUMS" ]] ||
+        fail 'Create and verify the Android partition backups first.'
+    for partition in BOOT VENDOR SYSTEM; do
+        expected_hash=$(awk -v name="$partition.img" '$2 == name {print $1; count++} END {if (count != 1) exit 1}' "$run_dir/rollback/SHA256SUMS") ||
+            fail "The backup record for $partition is invalid."
+        check_image "$run_dir/rollback/$partition.img" "${capacities[$partition]}" "$expected_hash"
+    done
+}
+
+for partition in SYSTEM VENDOR BOOT; do
+    check_unmounted "$partition"
+done
+
+case "$mode" in
+    check)
+        check_images fit
+        printf 'Verified the images and recovery block devices for %s.\n' "$serial"
+        ;;
+    backup)
+        [[ ! -e "$run_dir/rollback" && ! -L "$run_dir/rollback" ]] || fail 'The run already has a rollback directory.'
+        backup=$(mktemp -d "$run_dir/backup.XXXXXXXX")
+        for partition in BOOT VENDOR SYSTEM; do
+            printf 'Backing up %s.\n' "$partition"
+            target="$by_name/$partition"
+            "$adb_bin" -s "$serial" exec-out "dd if=$target bs=1048576 2>/dev/null" > "$backup/$partition.img"
+            digest=$(read_hash "$target" "${capacities[$partition]}")
+            check_image "$backup/$partition.img" "${capacities[$partition]}" "$digest"
+            printf '%s  %s.img\n' "$digest" "$partition" >> "$backup/SHA256SUMS"
+        done
+        mv -T -- "$backup" "$run_dir/rollback"
+        printf '%s\n' 'Verified the Android partition backups.'
+        ;;
+    write)
+        need_approval
+        check_images fit
+        check_backups
+        phone 'command -v gzip && command -v mktemp' >/dev/null
+        recovery_temp=$(phone 'mktemp -d /tmp/starlte.XXXXXXXX')
+        [[ "$recovery_temp" =~ ^/tmp/starlte\.[A-Za-z0-9]+$ ]] || fail 'Recovery returned an invalid temporary path.'
+        transfer=$(mktemp "$run_dir/transfer.XXXXXXXX.gz")
+        trap 'rm -f -- "$transfer"' EXIT
+        while IFS=$'\t' read -r partition image size digest; do
+            target="$by_name/$partition"
+            current_hash=$(read_hash "$target" "$size") || fail "Could not read $partition before the write."
+            if [[ "$current_hash" == "$digest" ]]; then
+                printf '%s already matches the release.\n' "$partition"
+                continue
+            fi
+            gzip -1c "$run_dir/$image" > "$transfer"
+            free_kib=$(phone 'df -kP /tmp' | awk 'END {print $4}')
+            [[ "$free_kib" =~ ^[0-9]{1,10}$ ]] || fail 'Cannot read available recovery storage.'
+            (( $(stat -c %s -- "$transfer") < free_kib * 1024 )) || fail 'The compressed image does not fit in recovery storage.'
+            transfer_hash=$(sha256sum < "$transfer")
+            remote_file="$recovery_temp/$image.gz"
+            "$adb_bin" -s "$serial" push "$(wslpath -w "$transfer")" "$remote_file"
+            remote_hash=$(phone "sha256sum $remote_file")
+            [[ "${remote_hash%% *}" == "${transfer_hash%% *}" ]] || fail 'Recovery transfer SHA-256 mismatch.'
+            check_unmounted "$partition"
+            printf 'Writing %s.\n' "$partition"
+            phone "set -o pipefail; gzip -dc $remote_file | dd of=$target bs=1048576 && sync"
+            [[ "$(read_hash "$target" "$size")" == "$digest" ]] ||
+                fail "Read-back SHA-256 mismatch for $partition. Leave TWRP running."
+            phone "rm -f $remote_file"
+        done <<< "$image_rows"
+        phone "rmdir $recovery_temp"
+        printf '%s\n' 'Verified all three Linux image ranges.'
+        ;;
+    format)
+        need_approval
+        check_backups
+        while IFS=$'\t' read -r partition image size digest; do
+            [[ "$(read_hash "$by_name/$partition" "$size")" == "$digest" ]] ||
+                fail "Read-back SHA-256 mismatch for $partition. Leave TWRP running."
+        done <<< "$image_rows"
+        target="$by_name/$userdata"
+        if [[ "$(phone "blkid -s TYPE -o value $target" || true)" == ext4 &&
+              "$(phone "blkid -s LABEL -o value $target" || true)" == "$label" ]]; then
+            printf '%s\n' 'USERDATA already has the required ext4 filesystem.'
+            exit
+        fi
+        check_unmounted "$userdata"
+        phone "mke2fs -F -t ext4 -L $label $target && sync"
+        [[ "$(phone "blkid -s TYPE -o value $target")" == ext4 &&
+           "$(phone "blkid -s LABEL -o value $target")" == "$label" ]] || fail 'USERDATA filesystem verification failed.'
+        printf '%s\n' 'Verified the USERDATA filesystem. The phone can boot Linux.'
+        ;;
+esac

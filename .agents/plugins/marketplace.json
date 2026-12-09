@@ -75,6 +75,18 @@
                 "authentication": "ON_INSTALL"
             },
             "category": "Productivity"
+        },
+        {
+            "name": "android-server",
+            "source": {
+                "source": "local",
+                "path": "./plugins/android-server"
+            },
+            "policy": {
+                "installation": "AVAILABLE",
+                "authentication": "ON_INSTALL"
+            },
+            "category": "Productivity"
         }
     ]
 }

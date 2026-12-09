@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=adb-common.bash
+source "$script_dir/adb-common.bash"
+
+adb_bin=
+serial=
+confirm_usb=0
+while (( $# )); do
+    case "$1" in
+        --adb) adb_bin=${2:?Specify an ADB executable.}; shift 2 ;;
+        --serial) serial=${2:?Specify a USB serial.}; shift 2 ;;
+        --confirm-usb) confirm_usb=1; shift ;;
+        *) fail 'Use inspect-phone [--adb PATH] [--serial SERIAL] [--confirm-usb].' ;;
+    esac
+done
+
+resolve_adb
+devices=$(list_devices)
+if [[ -z "$devices" ]]; then
+    fail 'ADB found no phone.'
+fi
+if [[ -z "$serial" ]]; then
+    printf '%s\n' "$devices"
+    serial=$(awk 'NR == 1 {print $1} END {if (NR != 1) exit 1}' <<<"$devices") ||
+        fail 'Select one phone with --serial.'
+fi
+select_device "$devices" device
+printf 'USB serial: %s\n' "$serial"
+for field in ro.product.manufacturer ro.product.model ro.product.device ro.product.cpu.abi \
+    ro.soc.model ro.board.platform ro.hardware ro.bootmode ro.bootloader \
+    ro.boot.flash.locked ro.boot.vbmeta.device_state ro.build.fingerprint; do
+    value=$(property "$field")
+    printf '%s: %s\n' "$field" "${value:-unknown}"
+done

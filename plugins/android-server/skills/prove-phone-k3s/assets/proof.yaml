@@ -1,0 +1,97 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: storage-proof
+spec:
+    storageClassName: local-path
+    accessModes: [ReadWriteOnce]
+    resources:
+        requests:
+            storage: 100Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: storage-http
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: storage-http
+    template:
+        metadata:
+            labels:
+                app: storage-http
+        spec:
+            nodeSelector:
+                kubernetes.io/hostname: '@HOSTNAME@'
+            automountServiceAccountToken: false
+            securityContext:
+                runAsNonRoot: true
+                runAsUser: 65534
+                runAsGroup: 65534
+                seccompProfile:
+                    type: RuntimeDefault
+            containers:
+                - name: http
+                  image: '@PROBE_IMAGE@'
+                  command: [httpd, -f, -p, '8080', -h, /data]
+                  ports:
+                      - name: http
+                        containerPort: 8080
+                  readinessProbe:
+                      tcpSocket:
+                          port: http
+                  resources:
+                      requests: {cpu: 10m, memory: 8Mi}
+                      limits: {cpu: 100m, memory: 24Mi}
+                  securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                          drop: [ALL]
+                      readOnlyRootFilesystem: true
+                  volumeMounts:
+                      - name: data
+                        mountPath: /data
+            volumes:
+                - name: data
+                  persistentVolumeClaim:
+                      claimName: storage-proof
+---
+apiVersion: v1
+kind: Service
+metadata:
+    name: storage-http
+spec:
+    selector:
+        app: storage-http
+    ports:
+        - port: 8080
+          targetPort: http
+---
+apiVersion: v1
+kind: Pod
+metadata:
+    name: client
+spec:
+    nodeSelector:
+        kubernetes.io/hostname: '@HOSTNAME@'
+    automountServiceAccountToken: false
+    securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+            type: RuntimeDefault
+    containers:
+        - name: client
+          image: '@PROBE_IMAGE@'
+          command: [sleep, '3600']
+          resources:
+              requests: {cpu: 10m, memory: 8Mi}
+              limits: {cpu: 100m, memory: 24Mi}
+          securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                  drop: [ALL]
+              readOnlyRootFilesystem: true

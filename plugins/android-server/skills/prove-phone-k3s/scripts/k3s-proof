@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
+
+mode=${1:?Specify before, after, or clean.}
+shift
+run_dir=
+node=
+k3s_bin=/usr/local/bin/k3s
+while (( $# )); do
+    case "$1" in
+        --run-dir) run_dir=${2:?Specify a private run directory.}; shift 2 ;;
+        --node) node=${2:?Specify the local node name.}; shift 2 ;;
+        --k3s) k3s_bin=${2:?Specify the K3s executable.}; shift 2 ;;
+        *) fail "Unknown option $1." ;;
+    esac
+done
+case "$mode" in before | after | clean) ;; *) fail 'Specify before, after, or clean.' ;; esac
+
+[[ "$node" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || fail 'Specify the local node name.'
+[[ -d "$run_dir" && ! -L "$run_dir" && -O "$run_dir" && "$(stat -c %a -- "$run_dir")" == 700 ]] ||
+    fail 'Use an owned run directory with mode 0700.'
+run_dir=$(cd -- "$run_dir" && pwd -P)
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+probe_image=docker.io/library/busybox:1.37.0-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478
+state="$run_dir/k3s-proof.tsv"
+
+kube() {
+    "$k3s_bin" kubectl --kubeconfig=/etc/rancher/k3s/k3s.yaml "$@"
+}
+
+server=$(kube config view --minify -o 'jsonpath={.clusters[0].cluster.server}')
+case "$server" in
+    https://127.0.0.1:6443 | https://localhost:6443 | 'https://[::1]:6443') ;;
+    *) fail 'Use the local standalone K3s API.' ;;
+esac
+cluster_node=$(kube --request-timeout=8s get nodes -o json | jq -er --arg node "$node" '
+    select(.items | length == 1) | .items[0] |
+    select(.metadata.name == $node and (.metadata.labels | has("node-role.kubernetes.io/control-plane"))) |
+    .metadata.labels["kubernetes.io/hostname"]
+') || fail 'The cluster must contain only the selected control-plane node.'
+[[ "$cluster_node" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || fail 'The node hostname label is invalid.'
+
+boot_id=$(< /proc/sys/kernel/random/boot_id)
+uuid_pattern='^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$'
+[[ "$boot_id" =~ $uuid_pattern ]] || fail 'Could not read the current boot ID.'
+
+if [[ "$mode" == before ]]; then
+    [[ ! -e "$state" && ! -L "$state" ]] || fail 'Use the existing proof record or clean its test namespace.'
+    suffix=$(od -An -N 8 -tx1 /dev/urandom | tr -d ' \n')
+    [[ "$suffix" =~ ^[a-f0-9]{16}$ ]] || fail 'Could not create a proof identifier.'
+    namespace="phone-proof-$suffix"
+    sentinel="volume-$suffix"
+    namespace_id=$(kube --request-timeout=10s create namespace "$namespace" -o 'jsonpath={.metadata.uid}')
+    [[ "$namespace_id" =~ $uuid_pattern ]] || fail 'The API returned an invalid namespace UID.'
+    if ! (set -o noclobber; printf '%s\t%s\t%s\t%s\t%s\tpending\n' "$namespace" "$namespace_id" "$boot_id" "$node" "$sentinel" > "$state"); then
+        kube --request-timeout=8s delete namespace "$namespace" --wait=false || true
+        fail 'Could not save the proof record.'
+    fi
+else
+    [[ -f "$state" && ! -L "$state" ]] || fail 'The private proof record is missing.'
+    IFS=$'\t' read -r namespace namespace_id old_boot old_node sentinel initial < "$state"
+    [[ "$namespace" =~ ^phone-proof-[a-f0-9]{16}$ && "$namespace_id" =~ $uuid_pattern &&
+       "$old_boot" =~ $uuid_pattern && "$old_node" == "$node" && "$sentinel" == "volume-${namespace#phone-proof-}" ]] ||
+        fail 'The proof record does not match the selected node.'
+    if [[ "$mode" == after && "$initial" != ready ]]; then
+        fail 'The initial proof must pass before the reboot check.'
+    fi
+    if [[ "$mode" == after && "$old_boot" == "$boot_id" ]]; then
+        fail 'The node has not rebooted since the initial checks.'
+    fi
+    current_id=$(kube --request-timeout=8s get namespace "$namespace" --ignore-not-found -o 'jsonpath={.metadata.uid}')
+    if [[ "$mode" == clean && -z "$current_id" ]]; then
+        rm -- "$state"
+        exit
+    fi
+    [[ "$current_id" == "$namespace_id" ]] || fail 'The namespace UID does not match the proof record.'
+    if [[ "$mode" == clean ]]; then
+        kube --request-timeout=70s delete namespace "$namespace" --timeout=60s
+        rm -- "$state"
+        exit
+    fi
+fi
+
+if [[ "$mode" == before ]]; then
+    sed -e "s|@HOSTNAME@|$cluster_node|" -e "s|@PROBE_IMAGE@|$probe_image|" "$script_dir/../assets/proof.yaml" |
+        kube --request-timeout=20s -n "$namespace" apply -f -
+fi
+
+kube wait --for=condition=Ready "node/$node" --timeout=90s
+kube -n "$namespace" rollout status deployment/storage-http --timeout=150s
+kube -n "$namespace" wait --for=condition=Ready pod/client --timeout=90s
+if [[ "$mode" == before ]]; then
+    # shellcheck disable=SC2016
+    kube --request-timeout=10s -n "$namespace" exec deployment/storage-http -- \
+        sh -ec 'printf "%s\n" "$1" > /data/index.html' sh "$sentinel"
+fi
+
+service=$(kube --request-timeout=10s -n "$namespace" get svc storage-http -o 'jsonpath={.spec.clusterIP}')
+[[ -n "$service" && "$service" != None ]] || fail 'The proof Service did not get a cluster IP.'
+cluster_domain=$(kube --request-timeout=10s -n "$namespace" exec client -- cat /etc/resolv.conf |
+    awk -v prefix="$namespace.svc." '
+        $1 == "search" {
+            for (i = 2; i <= NF; i++) {
+                if (index($i, prefix) == 1) { print substr($i, length(prefix) + 1); exit }
+            }
+        }
+    ')
+[[ "$cluster_domain" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || fail 'The pod resolver has no cluster search domain.'
+service_name="storage-http.$namespace.svc.$cluster_domain"
+# The Service endpoint can take longer to converge than the node Ready condition.
+for (( attempt=1; attempt<=15; attempt++ )); do
+    if lookup=$(kube --request-timeout=8s -n "$namespace" exec client -- nslookup "$service_name" 2>/dev/null) &&
+        awk -v ip="$service" '$1 ~ /^Address:?$/ && $NF == ip {found = 1} END {exit !found}' <<<"$lookup" &&
+        reply=$(kube --request-timeout=8s -n "$namespace" exec client -- \
+            wget -qO- -T 3 "http://$service_name:8080/" 2>/dev/null) && [[ "$reply" == "$sentinel" ]]; then
+        if [[ "$mode" == before ]]; then
+            sed -i $'s/\tpending$/\tready/' "$state"
+        fi
+        printf 'The Service returned the saved volume data on boot %s.\n' "$boot_id"
+        exit
+    fi
+    sleep 2
+done
+kube --request-timeout=10s -n "$namespace" get pod,svc,pvc,endpointslice -o wide >&2
+fail 'The Service did not return the saved volume data.'
