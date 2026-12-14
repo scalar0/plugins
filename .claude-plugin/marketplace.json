@@ -1,1 +1,53 @@
-../.agents/plugins/marketplace.json
+{
+    "name": "me",
+    "owner": {
+        "name": "scalar0"
+    },
+    "plugins": [
+        {
+            "name": "dev",
+            "source": "./plugins/dev",
+            "description": "Skills for software engineering.",
+            "category": "productivity",
+            "mcpServers": "./mcp.json"
+        },
+        {
+            "name": "mbse",
+            "source": "./plugins/mbse",
+            "description": "Skills for model-based systems engineering.",
+            "category": "productivity"
+        },
+        {
+            "name": "meta",
+            "source": "./plugins/meta",
+            "description": "Skills for skill maintenance, controlled language, and execution rules.",
+            "category": "productivity"
+        },
+        {
+            "name": "lf-traces",
+            "source": "./plugins/lf-traces",
+            "description": "Skills for Langfuse trace retrieval, session reviews, and deterministic evaluation.",
+            "category": "productivity",
+            "mcpServers": "./mcp.json"
+        },
+        {
+            "name": "rust",
+            "source": "./plugins/rust",
+            "description": "Skills for Rust code design, review, Clippy, and documentation.",
+            "category": "productivity"
+        },
+        {
+            "name": "data",
+            "source": "./plugins/data",
+            "description": "Skills for structured data processing.",
+            "category": "productivity",
+            "mcpServers": "./mcp.json"
+        },
+        {
+            "name": "android-server",
+            "source": "./plugins/android-server",
+            "description": "Skills for USB phone inspection, verified Linux installation, and standalone K3s proof.",
+            "category": "productivity"
+        }
+    ]
+}
